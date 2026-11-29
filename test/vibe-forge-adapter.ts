@@ -43,8 +43,9 @@ function pinRoles(card: VfCard, name: string, roles: VfPinRole[], isBoard: boole
     else if (r === "i2c_sda") out.push("i2c-sda");
     else if (r === "i2c_scl") out.push("i2c-scl");
     else if (r === "passive") out.push("passive");
-    // "spi", "uart", "signal": direction unknown on the card → no role
+    // "spi", "uart", "signal": direction unknown on the card
   }
+  if (!isBoard && !out.length) out.push("unknown"); // the card does not say what this module pin does
   return voltage != null ? { roles: out, voltage } : { roles: out };
 }
 
@@ -62,7 +63,7 @@ export function cardToPart(card: VfCard, ref: string, valueOrModel = ""): Part {
     if (REQUIRED[card.id]?.includes(p.name)) pin.required = true;
     return pin;
   });
-  const part: Part = { ref, kind, model: card.model, pins };
+  const part: Part = { ref, kind, model: card.model, pins, ...(valueOrModel ? { label: valueOrModel } : {}) };
   if (card.voltageMin != null || card.voltageMax != null) part.supplyRange = { ...(card.voltageMin != null ? { min: card.voltageMin } : {}), ...(card.voltageMax != null ? { max: card.voltageMax } : {}) };
   if (card.logicVoltage != null) part.logicVolts = card.logicVoltage;
   if (card.id === "hx711-module") part.logicFollowsSupply = true; // card: "DT·SCK 신호 전압은 VCC를 따라가요"

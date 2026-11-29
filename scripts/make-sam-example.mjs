@@ -3,10 +3,11 @@
 import { writeFileSync } from "node:fs";
 import { profiles } from "../dist/index.js";
 
-const u1 = profiles.atomS3Lite("U1");
-const hx = profiles.hx711Module("HX1");
+const u1 = { ...profiles.atomS3Lite("U1"), label: "ATOMS3 Lite" };
+const hx = { ...profiles.hx711Module("HX1"), label: "HX711 앰프" };
 const lc = profiles.loadCell4Wire("LC1", { whiteIs: "sig-" });
 lc.model = "5 kg bar load cell (4-wire)";
+lc.label = "로드셀";
 lc.notes = [...lc.notes, "Colour → terminal mapping (white = A−, green = A+) as wired in the Samantha build (vibe-forge part card loadcell-bar-5kg, photo 2026-11-27)."];
 
 const input = {
