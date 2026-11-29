@@ -1,0 +1,29 @@
+{
+  "name": "module-wiring-lint",
+  "version": "0.1.0",
+  "description": "Checks the wiring of maker-level electronics (dev board + breakout modules) and reports mistakes before anything is bought or powered.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": ["dist", "README.md", "LICENSE", "CONTRACT.md", "examples"],
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "keywords": ["electronics", "lint", "erc", "esp32", "arduino", "wiring", "maker"],
+  "repository": { "type": "git", "url": "https://github.com/1dyne/module-wiring-lint.git" },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "vitest": "3.2.4"
+  }
+}
