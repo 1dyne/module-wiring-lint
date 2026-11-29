@@ -13,7 +13,8 @@ export const ledResistorValue: Rule = {
       if (i == null || vf == null || r == null || top == null) { skip("missing", { ref: p.led.ref }); continue; }
       const target = p.led.led?.currentMa, max = p.led.led?.maxCurrentMa;
       const ev = `${p.led.ref}: (${fmtV(top)} − Vf ${fmtV(vf)}) / ${fmtOhm(r)} = ${fmtMa(i)}${max != null ? `; LED max ${fmtMa(max)}` : ""}`;
-      const suggest = target != null && top > vf ? fmtOhm(((top - vf) / target) * 1000) : "";
+      const aim = target ?? max;
+      const suggest = aim != null && aim > 0 && top > vf ? fmtOhm(((top - vf) / aim) * 1000) : "";
       if (top <= vf) report({ severity: "warning", affected: [p.led.ref], variant: "noLight", params: { ref: p.led.ref, top: fmtV(top), vf: fmtV(vf) }, evidence: ev });
       else if (max != null && i > max) report({ severity: "blocked", affected: [p.led.ref, p.resistor.ref], variant: "over", params: { ref: p.led.ref, r: fmtOhm(r), ma: fmtMa(i), max: fmtMa(max), suggest }, evidence: ev });
       else if (max == null && target == null) skip("noLimit", { ref: p.led.ref });
