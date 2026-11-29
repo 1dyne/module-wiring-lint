@@ -16,7 +16,7 @@ export const firmwareWiringMismatch: Rule = {
       }
     }
     for (const fw of a.unresolvedFirmware) {
-      report({ severity: "blocked", affected: [fw.pin], variant: "unknownPin", params: { pin: fw.pin }, evidence: `firmware references ${fw.pin}, which no part has` });
+      report({ severity: "warning", affected: [fw.pin], variant: "unknownPin", params: { pin: fw.pin }, evidence: `firmware references ${fw.pin}, which no part has` });
     }
   },
 };

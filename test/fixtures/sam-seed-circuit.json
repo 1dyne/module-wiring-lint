@@ -1,0 +1,122 @@
+{
+ "_source": "vibe-forge apps/web/lib/bench/sam-seed.json, call submit_circuit, blueprint (branch ccr-505013f6-thg4vf @92e38f2). Copied unchanged.",
+ "supplyVoltage": 5,
+ "pinAssignments": [
+  {
+   "symbol": "HX_SCK",
+   "pin": 5,
+   "role": "digital_output"
+  },
+  {
+   "symbol": "HX_DT",
+   "pin": 6,
+   "role": "digital_input"
+  },
+  {
+   "symbol": "HX_GND",
+   "pin": 7,
+   "role": "digital_output"
+  },
+  {
+   "symbol": "LED",
+   "pin": 35,
+   "role": "digital_output"
+  }
+ ],
+ "assumptions": [
+  "G7을 출력 LOW로 두어 HX711의 GND로 써요",
+  "HX711은 3.3V로 돌려요"
+ ],
+ "components": [
+  {
+   "ref": "U1",
+   "type": "board",
+   "valueOrModel": "M5Stack ATOMS3 Lite",
+   "reason": "블루투스·버튼·LED가 한 몸",
+   "connection": "socket",
+   "catalogId": "m5stack-atoms3-lite"
+  },
+  {
+   "ref": "HX1",
+   "type": "sensor",
+   "valueOrModel": "HX711 로드셀 앰프 (SZH-SSBH-016)",
+   "reason": "로드셀 신호를 숫자로",
+   "connection": "socket",
+   "catalogId": "hx711-module"
+  },
+  {
+   "ref": "LC1",
+   "type": "sensor",
+   "valueOrModel": "5kg 바형 로드셀",
+   "reason": "무게 감지",
+   "connection": "solder",
+   "catalogId": "loadcell-bar-5kg"
+  }
+ ],
+ "nets": [
+  {
+   "name": "3V3",
+   "kind": "power",
+   "members": [
+    "U1.3V3",
+    "HX1.VCC"
+   ]
+  },
+  {
+   "name": "GND(G7 대용)",
+   "kind": "ground",
+   "members": [
+    "U1.G7",
+    "HX1.GND"
+   ]
+  },
+  {
+   "name": "HX_SCK",
+   "kind": "signal",
+   "members": [
+    "U1.G5",
+    "HX1.SCK"
+   ]
+  },
+  {
+   "name": "HX_DT",
+   "kind": "signal",
+   "members": [
+    "U1.G6",
+    "HX1.DT"
+   ]
+  },
+  {
+   "name": "E+",
+   "kind": "signal",
+   "members": [
+    "HX1.E+",
+    "LC1.RED"
+   ]
+  },
+  {
+   "name": "E-",
+   "kind": "signal",
+   "members": [
+    "HX1.E-",
+    "LC1.BLK"
+   ]
+  },
+  {
+   "name": "A-",
+   "kind": "signal",
+   "members": [
+    "HX1.A-",
+    "LC1.WHT"
+   ]
+  },
+  {
+   "name": "A+",
+   "kind": "signal",
+   "members": [
+    "HX1.A+",
+    "LC1.GRN"
+   ]
+  }
+ ]
+}

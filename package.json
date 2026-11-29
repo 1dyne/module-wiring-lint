@@ -13,16 +13,36 @@
       "import": "./dist/index.js"
     }
   },
-  "files": ["dist", "README.md", "LICENSE", "CONTRACT.md", "examples"],
-  "engines": { "node": ">=22" },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "CONTRACT.md",
+    "examples"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
-  "keywords": ["electronics", "lint", "erc", "esp32", "arduino", "wiring", "maker"],
-  "repository": { "type": "git", "url": "https://github.com/1dyne/module-wiring-lint.git" },
+  "keywords": [
+    "electronics",
+    "lint",
+    "erc",
+    "esp32",
+    "arduino",
+    "wiring",
+    "maker"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/1dyne/module-wiring-lint.git"
+  },
   "devDependencies": {
+    "@types/node": "^22.20.7",
     "typescript": "5.9.3",
     "vitest": "3.2.4"
   }
