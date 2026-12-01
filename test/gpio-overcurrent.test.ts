@@ -20,5 +20,14 @@ describe("gpio-overcurrent", () => {
     input.parts[0] = profiles.arduinoUnoR3("U1");
     expect(hits(input, "gpio-overcurrent")[0]?.evidence).toContain("limit 20 mA");
   });
+  it("blocks when all GPIO loads together exceed the chip total (UNO: 200 mA on VCC/GND)", () => {
+    const leds = [2, 3, 4, 5, 6, 7, 8].map((n) => [profiles.led(`D${n}x`, { forwardVolts: 2, maxCurrentMa: 40 }), profiles.resistor(`R${n}`, 100)] as const);
+    const b = profiles.arduinoUnoR3("U1");
+    for (const p of b.pins) if (p.maxCurrentMa) p.maxCurrentMa = 40;
+    const input = { parts: [b, ...leds.flat()], nets: [net("GND", ["U1.GND", ...leds.map(([l]) => `${l.ref}.K`)]), ...leds.flatMap(([l, r], i) => [net(`O${i}`, [`U1.D${i + 2}`, `${r.ref}.1`]), net(`M${i}`, [`${r.ref}.2`, `${l.ref}.A`])])] };
+    const f = hits(input, "gpio-overcurrent");
+    expect(f.map((x) => x.severity)).toEqual(["blocked"]);
+    expect(f[0]?.evidence).toContain("210 mA");
+  });
   void pin;
 });

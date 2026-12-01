@@ -79,10 +79,11 @@ function atomS3Lite(ref: string): Part {
     notes: [
       `Header pins G5–G8, G38, G39, 3V3, 5V, GND and the Grove port follow the vibe-forge part card (photo of the real board, 2026-11-27); Grove SCL G1 / SDA G2, RGB LED G35, button G41: ${SRC.m5unifiedAtomS3}; ${SRC.arduinoEsp32AtomS3}`,
       `ADC1 channels on GPIO1, 2, 5–8 and no ADC on GPIO38/39: ${SRC.espGpioEsp32s3}`,
+      `Header G5–G8, G38, G39, Grove G2/G1, 3.3 V from an SY8089 DC-DC: ${SRC.m5AtomS3LitePage}. G35 (RGB LED) and G41 (button) are not named in that page's text; they come from M5Unified.`,
       `None of the ESP32-S3 strapping pins (GPIO0, 3, 45, 46), USB pins (GPIO19/20) or flash pins (GPIO26–32) are on the header: ${SRC.espStrapping}; ${SRC.espGpioEsp32s3}`,
       `PWM: any output GPIO (GPIO matrix) — ${SRC.espAnyPin}`,
       ESP_33V_ASSUMPTION,
-      "3V3 rail current limit and per-pin current limit not included: docs.m5stack.com and the ESP32-S3 datasheet were blocked in this build.",
+      "3V3 rail and per-pin current limits not included: the SY8089 datasheet and the ESP32-S3 datasheet that the M5Stack page links are hosted on m5stack-doc / m5stack .oss-cn-shenzhen.aliyuncs.com, and Espressif's own datasheet URL redirects to documentation.espressif.com — all blocked by the network policy on 2026-12-01.",
     ],
   };
 }
@@ -112,12 +113,14 @@ function arduinoUnoR3(ref: string): Part {
   pins.push(pin("5V", ["power-out"], { voltage: 5 }), pin("3.3V", ["power-out"], { voltage: 3.3, aliases: ["3V3"] }), pin("VIN", ["power-in"]), pin("GND", ["ground"], { aliases: ["GND1", "GND2", "GND3"] }));
   return {
     ref, kind: "board", model: "Arduino UNO R3", logicVolts: 5, fiveVoltTolerant: true, supplyRange: { min: 7, max: 12 },
-    board: { family: "avr", anyPinMux: false },
+    board: { family: "avr", anyPinMux: false, totalGpioCurrentMa: 200 },
     pins,
     notes: [
       `PWM pins, A0–A5, I2C on A4/A5, SPI on D10–D13: ${SRC.arduinoAvrVariant}`,
       `DC current per I/O pin 20 mA (set as maxCurrentMa on D0–D13, A0–A5), VIN 7–12 V nominal (supplyRange, applies to the VIN pin), I/O 5 V: ${SRC.arduinoUnoTechSpecs}`,
-      "Not included: the 3.3 V pin and 5 V pin current limits and the ATmega328P absolute maximum / total-port limits (the ATmega328P datasheet could not be opened; the Arduino tech specs do not list them).",
+      `Whole chip: totalGpioCurrentMa 200 from the ATmega328P absolute maximum "DC Current VCC and GND Pins 200.0mA"; the absolute maximum per pin is 40 mA (the 20 mA Arduino figure is used as the per-pin limit): ${SRC.atmega328pAbsMax}`,
+      `VIN: ${SRC.arduinoUnoDatasheet}`,
+      "Not included: +3V3 and +5V pin current limits — neither the Arduino datasheet nor its tech specs give one.",
     ],
   };
 }
@@ -151,7 +154,7 @@ function raspberryPiPico(ref: string): Part {
 
 // ───────────── HX711 breakouts ─────────────
 const HX711_NOTES = [
-  `VSUP 2.7–5.5 V (pin 1), DVDD 2.6–5.5 V; DVDD "should be the same power supply as the MCU"; AVDD = 1.25 V × (R1+R2)/R2, at least 100 mV below VSUP: ${SRC.hx711Datasheet}`,
+  `VSUP 2.7–5.5 V (pin 1), DVDD 2.6–5.5 V; DVDD "should be the same power supply as the MCU"; AVDD = 1.25 V × (R1+R2)/R2, at least 100 mV below VSUP: ${SRC.hx711Datasheet}; same figures re-read in ${SRC.hx711SparkfunCdn}`,
   "Chip current (≈1.4 mA analog incl. regulator + 0.1 mA digital) does not include the load-cell excitation current, so `current` is left unset.",
 ];
 
@@ -176,28 +179,28 @@ function hx711Module(ref: string, opts: { analogSupplyVolts?: number } = {}): Pa
 function sparkfunHx711(ref: string): Part {
   return {
     ref, kind: "load-cell-amp", model: "SparkFun HX711 breakout",
-    supplyRange: { min: 2.7, max: 5.5 }, logicSupplyPin: "VDD",
+    supplyRange: { min: 2.7, max: 5 }, logicSupplyPin: "VDD",
     bridgeAmp: { analogSupplyVolts: Number((1.25 * (20 + 8.2) / 8.2).toFixed(2)), headroomVolts: 0.1 },
     pins: [
       pin("VCC", ["power-in"], { required: true, note: "VSUP (analog regulator supply)" }), pin("VDD", ["power-in"], { required: true, note: "DVDD (logic, same as the MCU)" }),
       pin("GND", ["ground"], { required: true }),
       pin("DAT", ["digital-out"], { required: true, aliases: ["DT", "DOUT"] }), pin("CLK", ["digital-in"], { required: true, aliases: ["SCK", "PD_SCK"] }),
       pin("RED", ["bridge-exc+"], { required: true, aliases: ["E+"] }), pin("BLK", ["bridge-exc-"], { required: true, aliases: ["E-"] }),
-      pin("WHT", ["bridge-sig+"], { required: true, aliases: ["A+"] }), pin("GRN", ["bridge-sig-"], { required: true, aliases: ["A-"] }),
+      pin("WHT", ["bridge-sig-"], { required: true, aliases: ["A-"] }), pin("GRN", ["bridge-sig+"], { required: true, aliases: ["A+"] }),
       pin("YLW", ["passive"], { note: "shield" }), pin("B+", ["bridge-sig+"]), pin("B-", ["bridge-sig-"]),
     ],
-    notes: [...HX711_NOTES, `Pins and AVDD: ${SRC.sparkfunHx711}; wire colours: ${SRC.sparkfunLoadCellColours}`],
+    notes: [...HX711_NOTES, `Pins and AVDD: ${SRC.sparkfunHx711}`, `Supply 2.7–5 V and wire colours (white = A−, green = A+): ${SRC.sparkfunHx711Product}. The older GitHub readme gives white = A+; the current product page is used.`, "\"Operation Current: < 1.5mA\" is not used as `current`: it does not say whether the load-cell excitation is included."],
   };
 }
 
-/** 4-wire load cell. Colour convention: SparkFun readme (white = signal+) by default; pass whiteIs "sig-" for cells documented the other way. */
+/** 4-wire load cell. Colour convention: SparkFun product page (white = signal−, green = signal+) by default; pass whiteIs "sig+" for cells documented the other way. */
 function loadCell4Wire(ref: string, opts: { whiteIs?: "sig+" | "sig-" } = {}): Part {
-  const white: PinRole = opts.whiteIs === "sig-" ? "bridge-sig-" : "bridge-sig+";
+  const white: PinRole = opts.whiteIs === "sig+" ? "bridge-sig+" : "bridge-sig-";
   const green: PinRole = white === "bridge-sig+" ? "bridge-sig-" : "bridge-sig+";
   return {
     ref, kind: "load-cell", model: "4-wire load cell",
     pins: [pin("RED", ["bridge-exc+"], { required: true }), pin("BLK", ["bridge-exc-"], { required: true }), pin("WHT", [white], { required: true }), pin("GRN", [green], { required: true })],
-    notes: [`Red E+, Black E−; white/green signal pair varies by maker: ${SRC.sparkfunLoadCellColours}`],
+    notes: [`Red E+, Black E−, White A−, Green A+: ${SRC.sparkfunHx711Product}. Makers differ (SparkFun's own older readme says white = A+: ${SRC.sparkfunLoadCellColours}); a swapped signal pair only flips the sign.`],
   };
 }
 

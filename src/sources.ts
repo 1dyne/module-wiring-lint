@@ -38,6 +38,18 @@ export const SRC = {
     "Arduino UNO R3 tech specs: \"DC Current per I/O Pin: 20 mA\", \"Input voltage (nominal): 7-12V\", \"I/O Voltage: 5V\" — content/hardware/uno/boards/uno-rev3/tech-specs.yml (source of docs.arduino.cc), github.com/arduino/docs-content @ac365f7",
   picoDocs:
     "Raspberry Pi documentation, About Pico: \"VSYS at pin 39 (2 V to 5 V system input)\", \"3V3(OUT) … 3.3 V regulated output\" — documentation/asciidoc/microcontrollers/pico-series/about_pico.adoc, github.com/raspberrypi/documentation @fe7c672",
+  nxpUm10204:
+    "NXP UM10204 I2C-bus specification Rev. 7.0 (1 October 2021), Table 9: VOL1 max 0.4 V and IOL min 3 mA at VOL = 0.4 V (Standard-/Fast-mode); §7.1 Pull-up resistor sizing: Rp(min) is set by \"the specified minimum sink current of 3 mA for Standard-mode and Fast-mode\", Rp(max) = tr / (0.8473 × Cb) — https://www.nxp.com/docs/en/user-guide/UM10204.pdf (accessed 2026-12-01)",
+  atmega328pAbsMax:
+    "Microchip ATmega48A/PA/88A/PA/168A/PA/328/P datasheet DS40002061A, §29.1 Absolute Maximum Ratings: \"DC Current per I/O Pin 40.0mA\", \"DC Current VCC and GND Pins 200.0mA\", \"Voltage on any Pin except RESET with respect to Ground -0.5V to VCC+0.5V\" — https://ww1.microchip.com/downloads/en/DeviceDoc/ATmega48A-PA-88A-PA-168A-PA-328-P-DS-DS40002061A.pdf (accessed 2026-12-01)",
+  arduinoUnoDatasheet:
+    "Arduino UNO R3 datasheet A000066 (Modified 19/11/2026): \"VIN DC Barrel Jack Voltage Range 7 … 12 V\", \"The VIN input voltage can get up to 20V, but this is its absolute maximum rating\"; no current limit is given for the +3V3 or +5V pins — https://docs.arduino.cc/resources/datasheets/A000066-datasheet.pdf (accessed 2026-12-01)",
+  hx711SparkfunCdn:
+    "HX711 datasheet (Avia Semiconductor), SparkFun copy: pin 1 \"VSUP … Regulator supply: 2.7 ~ 5.5V\", pin 16 \"DVDD … Digital supply: 2.6 ~ 5.5V\", Power Supply Options: \"This voltage should be designed with a minimum of 100mV below VSUP voltage\" — https://cdn.sparkfun.com/datasheets/Sensors/ForceFlex/hx711_english.pdf (accessed 2026-12-01). This copy writes VAVDD = VBG·(R1+R2)/R1 while the GitHub copy writes /R2: the resistor labels differ, the circuit does not (AVDD = 1.25 V × (Rtop + Rbottom) / Rbottom).",
+  sparkfunHx711Product:
+    "SparkFun Load Cell Amplifier - HX711 product page: \"Operation Voltage: 2.7V--5V\", \"Operation Current: < 1.5mA\", wire colours \"Red (Excitation+ or VCC)\", \"Black (Excitation- or GND)\", \"White (Amplifier-, Signal- or Output-)\", \"Green (A+, S+ or O+)\", \"Analog and digital supply lines have been decoupled\" — https://www.sparkfun.com/products/13879 (accessed 2026-12-01)",
+  m5AtomS3LitePage:
+    "M5Stack AtomS3-Lite docs page: \"ESP32-S3FN8\", \"5V to 3.3V power circuit\", \"DC-DC SY8089\", \"Power Voltage 5V\", \"Output Voltage 3.3V\", \"IO Interface ×6 G5/G6/G7/G8/G38/G39\", HY2.0-4P \"GND 5V G2 G1\" — https://docs.m5stack.com/en/core/AtomS3%20Lite (accessed 2026-12-01)",
   kicadHappy:
     "aklofas/kicad-happy (MIT) analyzer methodology §10.1–10.2: single-pin nets, multi-driver nets, I2C pull-up check, UART TX/RX pairing — skills/kicad/scripts/methodology_schematic.md (rule ideas only; no code copied)",
   ohmsLaw: "Ohm's law: I = (V_supply − V_forward) / R; P = I²·R",

@@ -12,5 +12,12 @@ describe("i2c-pullup-value", () => {
     expect(f[0]?.severity).toBe("warning");
     expect(f[0]?.evidence).toContain("783");
   });
+  it("uses the UM10204 minimum (VDD − 0.4 V) / 3 mA: 1.2 kΩ is fine at 3.3 V but too low at 5 V", () => {
+    const one = () => [i2cModule("D1", ["0x3C"], { ...pu(1200), fiveVoltTolerant: true })];
+    expect(hits(i2cBus(one()), "i2c-pullup-value")).toHaveLength(0);
+    const f = hits(i2cBus(one(), { rail: "VIN" }), "i2c-pullup-value");
+    expect(f[0]?.severity).toBe("warning");
+    expect(f[0]?.evidence).toContain("1.53 kΩ");
+  });
   it("warns above 10 kΩ", () => expect(hits(i2cBus([i2cModule("D1", ["0x3C"], pu(47000))]), "i2c-pullup-value")[0]?.severity).toBe("warning"));
 });
