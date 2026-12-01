@@ -187,8 +187,8 @@ that would let the rule run, so a caller can group "what to tell us so this can 
 
 | profile | what is in it | what is deliberately missing |
 |---|---|---|
-| `esp32Devkit(ref, { psram? })` | GPIO0–39 table, input-only 34–39, flash 6–11 (+16/17 with PSRAM), ADC1/ADC2, strapping 0/2/5/12/15, TX0/RX0 | per-pin / 3V3 current limits |
-| `atomS3Lite(ref)` | header G5–G8, G38, G39, 3V3, 5V, GND; Grove G1/G2; ADC1 on 1, 2, 5–8; internal G35 (RGB LED), G41 (button); 3.3 V from an SY8089 DC-DC (M5Stack page) | 3V3 / per-pin current limits (SY8089 and ESP32-S3 datasheets blocked) |
+| `esp32Devkit(ref, { psram? })` | GPIO0–39 table, input-only 34–39, flash 6–11 (+16/17 with PSRAM), ADC1/ADC2, strapping 0/2/5/12/15, TX0/RX0; all GPIO 1200 mA; not 5 V tolerant (datasheet) | per-pin maxima; 3V3 limit (depends on the clone's regulator) |
+| `atomS3Lite(ref)` | header G5–G8, G38, G39, 3V3, 5V, GND; Grove G1/G2; ADC1 on 1, 2, 5–8; internal G35 (RGB LED), G41 (button); 3V3 limit 1500 mA (SY8089); all GPIO 1500 mA; not 5 V tolerant (datasheet) | per-pin current maxima (datasheet gives typical drive only) |
 | `arduinoUnoR3(ref)` | D0–D13, A0–A5, PWM 3/5/6/9/10/11, I2C A4/A5, SPI 10–13, **20 mA per I/O pin**, **200 mA all pins together** (ATmega328P VCC/GND absolute maximum), VIN 7–12 V | +3V3 / +5V pin limits (not published by Arduino) |
 | `raspberryPiPico(ref)` | GP0–22, GP26–28 with ADC, default UART0/I2C0, VSYS 2–5 V | PWM roles, pin-mux table, per-pin and 3V3(OUT) limits |
 | `hx711Module(ref, { analogSupplyVolts? })` | generic single-VCC HX711 board, 2.7–5.5 V, logic follows VCC | AVDD setting (unknown for generic boards) |
@@ -203,7 +203,7 @@ that would let the rule run, so a caller can group "what to tell us so this can 
 Regenerate with `npm run build && node scripts/make-sam-example.mjs`. Result today:
 
 - **0 blocked, 1 warning** — `ground-via-gpio`: HX711 GND is wired to G7 held LOW instead of a GND pin (the seed's own stated assumption). It works only while firmware holds G7 low, and the pin's resistance can shift the zero by a few grams.
-- **skipped** (unchanged after the 2026-12-01 source pass: every missing number sits in a still-blocked ESP32-S3 / SY8089 datasheet) — `gpio-overcurrent` (G7 limit unknown), `rail-overcurrent` (3V3 limit unknown), `supply-overcurrent` (USB current unknown), `bridge-amp-headroom` (the generic HX711 module's AVDD setting is unknown). If the module turns out to be set like SparkFun's (≈ 4.3 V), running it at 3.3 V is the known HX711 trap: the excitation regulator has no headroom and the excitation follows the supply. A test (`test/sam-scale.test.ts`) shows the warning appears as soon as that value is supplied.
+- **skipped** — after pass 3 the 3V3 rail has a limit (1500 mA), so `rail-overcurrent` now waits only on the HX711 module's current; the ground-via-gpio evidence carries an estimated offset of ≥ 27 mV (HX711 chip current only). Still skipped: `gpio-overcurrent` (G7 limit unknown), `rail-overcurrent` (3V3 limit unknown), `supply-overcurrent` (USB current unknown), `bridge-amp-headroom` (the generic HX711 module's AVDD setting is unknown). If the module turns out to be set like SparkFun's (≈ 4.3 V), running it at 3.3 V is the known HX711 trap: the excitation regulator has no headroom and the excitation follows the supply. A test (`test/sam-scale.test.ts`) shows the warning appears as soon as that value is supplied.
 
 ## Using it from Dalgrak / vibe-forge
 
@@ -256,7 +256,23 @@ instead (commit ids in `src/sources.ts`): `espressif/esp-idf`, `espressif/esp-ha
 | SparkFun HX711 product page 13879 (www.sparkfun.com) | breakout supply 2.7–5 V; colours White = A−, Green = A+ (now the default) |
 | M5Stack AtomS3-Lite page (docs.m5stack.com) | header G5–G8 / G38 / G39, Grove G2 / G1, 5 V in, 3.3 V from an SY8089 DC-DC |
 
-Still blocked in pass 2, so still missing:
+**Pass 3 (2026-12-01, more hosts opened).** Read and used:
+
+| document | used for |
+|---|---|
+| ESP32-S3 Series Datasheet v2.2 (documentation.espressif.com) | VIH max VDD + 0.3 V → `fiveVoltTolerant: false` is now sourced; cumulative IO output 1500 mA → `totalGpioCurrentMa`; VOL 0.495 V at IOL 28 mA (typ, PAD_DRIVER 3) → `gpioLowLevel` |
+| ESP32 Series Datasheet v5.3 (documentation.espressif.com) | the same for classic ESP32: VDD + 0.3 V, 1200 mA cumulative, 0.495 V at 28 mA |
+| SY8089 application note (m5stack.oss-cn-shenzhen.aliyuncs.com) | "2A continuous" → ATOMS3 Lite 3V3 pin `maxCurrentMa` 1500 (2 A minus the 500 mA Espressif recommends for the chip; the subtraction is ours) |
+| Sch_M5_AtomS3_v1.0 (m5stack-doc.oss-cn-shenzhen.aliyuncs.com) | shows the SY8089, but carries LCD nets: it is the AtomS3 *with display*, not the Lite, so it is **not** used to confirm Lite pins |
+
+Still missing after pass 3:
+
+- **Per-pin current maxima for ESP32 / ESP32-S3.** The datasheets give IOH 40 mA / IOL 28 mA as *typical* drive figures at the strongest drive setting, not as maxima, so `gpio-overcurrent` still skips per pin. It now does check the whole-chip cumulative limit.
+- **Pico / RP2040 datasheets.** `pip.raspberrypi.com` now redirects again, to **`pip-assets.raspberrypi.com`**, which is not allowed. Per-pin and 3V3(OUT) limits are still unknown, and Pico `fiveVoltTolerant: false` is still marked ASSUMPTION.
+- **ATOMS3 *Lite* schematic.** The one linked is for the AtomS3 with display. G35 (RGB LED) and G41 (button) still rest on M5Unified only.
+- **`ground-via-gpio` stays an assumption.** The evidence now carries an estimated offset: the datasheet's VOL/IOL point (0.495 V at 28 mA) taken as a resistance (≈ 17.7 Ω), times the module's current. For the HX711 the chip current is 1.5 mA, giving "≥ 27 mV", without the load-cell excitation current. This is an estimate, not a sourced figure: the datasheet gives only one typical point, at maximum drive, and no VOL at small currents or at the default drive level.
+
+Still blocked in pass 2 (kept for the record; the Espressif and M5Stack items were resolved in pass 3):
 
 - **ESP32 and ESP32-S3 datasheets.** `www.espressif.com/.../esp32(-s3)_datasheet_en.pdf` answers with a 301 redirect to `documentation.espressif.com`, which is not an allowed host. So these are still unknown: GPIO absolute maxima, per-pin source/sink current, 5 V tolerance and VOL/IOL. The profiles keep `fiveVoltTolerant: false` marked **ASSUMPTION**, and the current rules skip with `needs`.
 - **ATOMS3 Lite schematic and SY8089 datasheet.** The M5Stack page links them, but they are hosted on `m5stack-doc.oss-cn-shenzhen.aliyuncs.com` / `m5stack.oss-cn-shenzhen.aliyuncs.com`, which are blocked. The 3V3 rail limit is unknown. G35 / G41 are not named in the page text, so they still come from M5Unified only.

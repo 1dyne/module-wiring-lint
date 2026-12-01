@@ -19,7 +19,12 @@
       "fiveVoltTolerant": false,
       "board": {
         "family": "esp32-s3",
-        "anyPinMux": true
+        "anyPinMux": true,
+        "totalGpioCurrentMa": 1500,
+        "gpioLowLevel": {
+          "volts": 0.495,
+          "ma": 28
+        }
       },
       "pins": [
         {
@@ -30,7 +35,9 @@
           "voltage": 3.3,
           "aliases": [
             "3.3V"
-          ]
+          ],
+          "maxCurrentMa": 1500,
+          "note": "SY8089 2 A continuous, minus 500 mA kept for the ESP32-S3 itself"
         },
         {
           "name": "5V",
@@ -180,8 +187,9 @@
         "Header G5–G8, G38, G39, Grove G2/G1, 3.3 V from an SY8089 DC-DC: M5Stack AtomS3-Lite docs page: \"ESP32-S3FN8\", \"5V to 3.3V power circuit\", \"DC-DC SY8089\", \"Power Voltage 5V\", \"Output Voltage 3.3V\", \"IO Interface ×6 G5/G6/G7/G8/G38/G39\", HY2.0-4P \"GND 5V G2 G1\" — https://docs.m5stack.com/en/core/AtomS3%20Lite (accessed 2026-12-01). G35 (RGB LED) and G41 (button) are not named in that page's text; they come from M5Unified.",
         "None of the ESP32-S3 strapping pins (GPIO0, 3, 45, 46), USB pins (GPIO19/20) or flash pins (GPIO26–32) are on the header: Espressif ESP Hardware Design Guidelines, Schematic Checklist › Strapping Pins (ESP32: GPIO0, GPIO2, GPIO5, MTDI, MTDO; ESP32-S3: GPIO0, GPIO3, GPIO45, GPIO46) — docs/en/schematic-checklist.rst, github.com/espressif/esp-hardware-design-guidelines @c327cb9; Espressif ESP-IDF Programming Guide, GPIO & RTC GPIO, ESP32-S3 pin table and notes (SPI0/1, USB-JTAG) — docs/en/api-reference/peripherals/gpio/esp32s3.inc, github.com/espressif/esp-idf @63cfb03",
         "PWM: any output GPIO (GPIO matrix) — ESP-IDF GPIO & RTC GPIO: \"peripheral output signals can be routed to any IO pins\" (GPIO matrix) — docs/en/api-reference/peripherals/gpio/esp32.inc, esp32s3.inc",
-        "ASSUMPTION fiveVoltTolerant=false: the chip datasheet's I/O voltage table could not be opened in this build (espressif.com blocked by the network policy). The ESP Hardware Design Guidelines and ESP-IDF docs that were read do not state 5 V tolerance; treat GPIO as 3.3 V only until verified.",
-        "3V3 rail and per-pin current limits not included: the SY8089 datasheet and the ESP32-S3 datasheet that the M5Stack page links are hosted on m5stack-doc / m5stack .oss-cn-shenzhen.aliyuncs.com, and Espressif's own datasheet URL redirects to documentation.espressif.com — all blocked by the network policy on 2026-12-01."
+        "fiveVoltTolerant=false, totalGpioCurrentMa 1500, gpioLowLevel 0.495 V @ 28 mA (typical, PAD_DRIVER = 3): ESP32-S3 Series Datasheet v2.2, Table 5-1 Absolute Maximum Ratings: \"Input power pins … Allowed input voltage … 3.6 V\", \"Cumulative IO output current … 1500 mA\"; Table 5-4 DC Characteristics (3.3 V, 25 °C): \"VIH High-level input voltage 0.75 × VDD … VDD + 0.3\", \"VOL … 0.1 × VDD\" (high-impedance load), \"IOH … 40 mA\" typ (VOH ≥ 2.64 V, PAD_DRIVER = 3), \"IOL … 28 mA\" typ (VOL = 0.495 V, PAD_DRIVER = 3) — https://documentation.espressif.com/esp32-s3_datasheet_en.pdf (accessed 2026-12-01). VIH max is VDD + 0.3 V (3.6 V at 3.3 V), so 5 V inputs exceed it. IOH/IOL are typical drive figures, not maxima, so no per-pin maxCurrentMa is set.",
+        "3V3 pin maxCurrentMa 1500 = SY8089 \"2A continuous\" (Silergy SY8089 application note: \"2A continuous, 3A peak load current capability\", \"2.7-5.5V input voltage range\" — https://m5stack.oss-cn-shenzhen.aliyuncs.com/resource/docs/datasheet/atombase/ATOMS3/sy8089.pdf (linked from the M5Stack AtomS3-Lite page; accessed 2026-12-01)) minus the 500 mA that Espressif recommends the supply keep for the chip (\"output current no less than 500 mA\", ESP Hardware Design Guidelines, Schematic Checklist › Power Supply). That subtraction is ours.",
+        "The schematic the M5Stack page links is for the AtomS3 with display, not the Lite: M5Stack schematic Sch_M5_AtomS3_v1.0 (linked from the AtomS3-Lite page): contains the SY8089 and a VDD_3V3 rail, but also LCD_BL / DISP_RST nets, i.e. it is the AtomS3 (with display), not the Lite — https://m5stack-doc.oss-cn-shenzhen.aliyuncs.com/471/Sch_M5_AtomS3_v1.0.pdf (accessed 2026-12-01). G35 / G41 therefore still rest on M5Unified only."
       ],
       "label": "ATOMS3 Lite"
     },
@@ -194,6 +202,9 @@
         "max": 5.5
       },
       "logicFollowsSupply": true,
+      "bridgeAmp": {
+        "chipCurrentMa": 1.5
+      },
       "pins": [
         {
           "name": "VCC",
@@ -283,7 +294,7 @@
       ],
       "notes": [
         "VSUP 2.7–5.5 V (pin 1), DVDD 2.6–5.5 V; DVDD \"should be the same power supply as the MCU\"; AVDD = 1.25 V × (R1+R2)/R2, at least 100 mV below VSUP: Avia Semiconductor HX711 datasheet V2.0, Pin Description (VSUP 2.7–5.5 V, DVDD 2.6–5.5 V), Table 2, Power Supply Options (\"VAVDD = VBG·(R1+R2)/R2 … should be designed with a minimum of 100 mV below VSUP\"; \"DVDD should be the same power supply as the MCU\") — copy at github.com/sparkfun/HX711-Load-Cell-Amplifier datasheets/hx711F_EN.pdf; same figures re-read in HX711 datasheet (Avia Semiconductor), SparkFun copy: pin 1 \"VSUP … Regulator supply: 2.7 ~ 5.5V\", pin 16 \"DVDD … Digital supply: 2.6 ~ 5.5V\", Power Supply Options: \"This voltage should be designed with a minimum of 100mV below VSUP voltage\" — https://cdn.sparkfun.com/datasheets/Sensors/ForceFlex/hx711_english.pdf (accessed 2026-12-01). This copy writes VAVDD = VBG·(R1+R2)/R1 while the GitHub copy writes /R2: the resistor labels differ, the circuit does not (AVDD = 1.25 V × (Rtop + Rbottom) / Rbottom).",
-        "Chip current (≈1.4 mA analog incl. regulator + 0.1 mA digital) does not include the load-cell excitation current, so `current` is left unset.",
+        "Chip current (Table 2: analog supply current incl. regulator 1400 µA + digital 100 µA, typical, normal mode) does not include the load-cell excitation current, so `current` is left unset; the 1.5 mA chip figure is kept as bridgeAmp.chipCurrentMa (a lower bound, used for the ground-via-gpio estimate).",
         "The AVDD divider of generic modules is not documented; it is left unknown unless you pass analogSupplyVolts (bridge-amp-headroom is then skipped)."
       ],
       "label": "HX711 앰프"

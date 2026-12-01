@@ -9,8 +9,8 @@ import type { Part, Pin, PinRole } from "./types.js";
 
 const pin = (name: string, roles: PinRole[], extra: Partial<Pin> = {}): Pin => ({ name, roles, ...extra });
 
-const ESP_33V_ASSUMPTION =
-  "ASSUMPTION fiveVoltTolerant=false: the chip datasheet's I/O voltage table could not be opened in this build (espressif.com blocked by the network policy). The ESP Hardware Design Guidelines and ESP-IDF docs that were read do not state 5 V tolerance; treat GPIO as 3.3 V only until verified.";
+const ESP32_IO_NOTE = `fiveVoltTolerant=false, totalGpioCurrentMa 1200, gpioLowLevel 0.495 V @ 28 mA (typical, maximum drive): ${SRC.esp32Datasheet}. VIH max is VDD + 0.3 V (3.6 V at 3.3 V), so 5 V inputs exceed it. The datasheet gives IOH/IOL as typical drive figures, not maxima, so no per-pin maxCurrentMa is set.`;
+const ESP32S3_IO_NOTE = `fiveVoltTolerant=false, totalGpioCurrentMa 1500, gpioLowLevel 0.495 V @ 28 mA (typical, PAD_DRIVER = 3): ${SRC.esp32s3Datasheet}. VIH max is VDD + 0.3 V (3.6 V at 3.3 V), so 5 V inputs exceed it. IOH/IOL are typical drive figures, not maxima, so no per-pin maxCurrentMa is set.`;
 
 // ───────────── ESP32 (classic) DevKit ─────────────
 const ESP32_ADC1: Record<number, string> = { 32: "ADC1_CH4", 33: "ADC1_CH5", 34: "ADC1_CH6", 35: "ADC1_CH7", 36: "ADC1_CH0", 37: "ADC1_CH1", 38: "ADC1_CH2", 39: "ADC1_CH3" };
@@ -43,15 +43,15 @@ function esp32Devkit(ref: string, opts: { psram?: boolean } = {}): Part {
   pins.push(pin("3V3", ["power-out"], { voltage: 3.3, aliases: ["3.3V", "3V"] }), pin("VIN", ["power-in"], { aliases: ["5V", "VBUS"] }), pin("GND", ["ground"], { aliases: ["G", "GND1", "GND2"] }));
   return {
     ref, kind: "board", model: "ESP32 DevKit (ESP32-WROOM-32 class)", logicVolts: 3.3, fiveVoltTolerant: false,
-    board: { family: "esp32", anyPinMux: true },
+    board: { family: "esp32", anyPinMux: true, totalGpioCurrentMa: 1200, gpioLowLevel: { volts: 0.495, ma: 28 } },
     pins,
     notes: [
       `Pin table, input-only GPIO34–39, flash pins GPIO6–11 (16/17 with PSRAM), ADC1/ADC2 channels, TXD/RXD: ${SRC.espGpioEsp32}`,
       `Strapping pins GPIO0, GPIO2, GPIO5, MTDI (GPIO12), MTDO (GPIO15): ${SRC.espStrapping}; ${SRC.esptoolBoot}`,
       `PWM: LEDC output can be routed to any output-capable GPIO — ${SRC.espAnyPin}`,
       "Default I2C pins GPIO21 (SDA) / GPIO22 (SCL) are the Arduino-ESP32 convention; any GPIO can be used (GPIO matrix).",
-      ESP_33V_ASSUMPTION,
-      "Per-pin and 3V3-rail current limits not included: datasheet / board schematic not opened in this build.",
+      ESP32_IO_NOTE,
+      "3V3-rail current limit not included: it depends on each DevKit clone's regulator.",
       "Header silk names differ between DevKit clones; check your board's pinout.",
     ],
   };
@@ -65,9 +65,9 @@ function atomS3Lite(ref: string): Part {
     pin(`G${n}`, ["gpio", "pwm", ...(S3_ADC1[n] ? (["adc"] as PinRole[]) : []), ...more], { aliases: [`GPIO${n}`, `${n}`], ...extra });
   return {
     ref, kind: "board", model: "M5Stack ATOMS3 Lite (ESP32-S3FN8)", logicVolts: 3.3, fiveVoltTolerant: false,
-    board: { family: "esp32-s3", anyPinMux: true },
+    board: { family: "esp32-s3", anyPinMux: true, totalGpioCurrentMa: 1500, gpioLowLevel: { volts: 0.495, ma: 28 } },
     pins: [
-      pin("3V3", ["power-out"], { voltage: 3.3, aliases: ["3.3V"] }),
+      pin("3V3", ["power-out"], { voltage: 3.3, aliases: ["3.3V"], maxCurrentMa: 1500, note: "SY8089 2 A continuous, minus 500 mA kept for the ESP32-S3 itself" }),
       pin("5V", ["power-out"], { voltage: 5, note: "USB-C 5 V" }),
       pin("GND", ["ground"], { aliases: ["G"] }),
       g(1, { note: "Grove SCL (M5Unified external I2C)" }, ["i2c-scl"]),
@@ -82,8 +82,9 @@ function atomS3Lite(ref: string): Part {
       `Header G5–G8, G38, G39, Grove G2/G1, 3.3 V from an SY8089 DC-DC: ${SRC.m5AtomS3LitePage}. G35 (RGB LED) and G41 (button) are not named in that page's text; they come from M5Unified.`,
       `None of the ESP32-S3 strapping pins (GPIO0, 3, 45, 46), USB pins (GPIO19/20) or flash pins (GPIO26–32) are on the header: ${SRC.espStrapping}; ${SRC.espGpioEsp32s3}`,
       `PWM: any output GPIO (GPIO matrix) — ${SRC.espAnyPin}`,
-      ESP_33V_ASSUMPTION,
-      "3V3 rail and per-pin current limits not included: the SY8089 datasheet and the ESP32-S3 datasheet that the M5Stack page links are hosted on m5stack-doc / m5stack .oss-cn-shenzhen.aliyuncs.com, and Espressif's own datasheet URL redirects to documentation.espressif.com — all blocked by the network policy on 2026-12-01.",
+      ESP32S3_IO_NOTE,
+      `3V3 pin maxCurrentMa 1500 = SY8089 "2A continuous" (${SRC.sy8089Datasheet}) minus the 500 mA that Espressif recommends the supply keep for the chip ("output current no less than 500 mA", ESP Hardware Design Guidelines, Schematic Checklist › Power Supply). That subtraction is ours.`,
+      `The schematic the M5Stack page links is for the AtomS3 with display, not the Lite: ${SRC.m5AtomS3Schematic}. G35 / G41 therefore still rest on M5Unified only.`,
     ],
   };
 }
@@ -155,7 +156,7 @@ function raspberryPiPico(ref: string): Part {
 // ───────────── HX711 breakouts ─────────────
 const HX711_NOTES = [
   `VSUP 2.7–5.5 V (pin 1), DVDD 2.6–5.5 V; DVDD "should be the same power supply as the MCU"; AVDD = 1.25 V × (R1+R2)/R2, at least 100 mV below VSUP: ${SRC.hx711Datasheet}; same figures re-read in ${SRC.hx711SparkfunCdn}`,
-  "Chip current (≈1.4 mA analog incl. regulator + 0.1 mA digital) does not include the load-cell excitation current, so `current` is left unset.",
+  "Chip current (Table 2: analog supply current incl. regulator 1400 µA + digital 100 µA, typical, normal mode) does not include the load-cell excitation current, so `current` is left unset; the 1.5 mA chip figure is kept as bridgeAmp.chipCurrentMa (a lower bound, used for the ground-via-gpio estimate).",
 ];
 
 /** Common green HX711 module with one VCC pin (VSUP and DVDD tied). `analogSupplyVolts` = its AVDD setting, if you measured / read it. */
@@ -163,7 +164,7 @@ function hx711Module(ref: string, opts: { analogSupplyVolts?: number } = {}): Pa
   return {
     ref, kind: "load-cell-amp", model: "HX711 module (single VCC)",
     supplyRange: { min: 2.7, max: 5.5 }, logicFollowsSupply: true,
-    ...(opts.analogSupplyVolts != null ? { bridgeAmp: { analogSupplyVolts: opts.analogSupplyVolts, headroomVolts: 0.1 } } : {}),
+    bridgeAmp: { chipCurrentMa: 1.5, ...(opts.analogSupplyVolts != null ? { analogSupplyVolts: opts.analogSupplyVolts, headroomVolts: 0.1 } : {}) },
     pins: [
       pin("VCC", ["power-in"], { required: true, aliases: ["VDD"] }), pin("GND", ["ground"], { required: true }),
       pin("DT", ["digital-out"], { required: true, aliases: ["DOUT", "DAT"] }), pin("SCK", ["digital-in"], { required: true, aliases: ["PD_SCK", "CLK"] }),
@@ -180,7 +181,7 @@ function sparkfunHx711(ref: string): Part {
   return {
     ref, kind: "load-cell-amp", model: "SparkFun HX711 breakout",
     supplyRange: { min: 2.7, max: 5 }, logicSupplyPin: "VDD",
-    bridgeAmp: { analogSupplyVolts: Number((1.25 * (20 + 8.2) / 8.2).toFixed(2)), headroomVolts: 0.1 },
+    bridgeAmp: { analogSupplyVolts: Number((1.25 * (20 + 8.2) / 8.2).toFixed(2)), headroomVolts: 0.1, chipCurrentMa: 1.5 },
     pins: [
       pin("VCC", ["power-in"], { required: true, note: "VSUP (analog regulator supply)" }), pin("VDD", ["power-in"], { required: true, note: "DVDD (logic, same as the MCU)" }),
       pin("GND", ["ground"], { required: true }),

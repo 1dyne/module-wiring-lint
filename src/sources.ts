@@ -50,6 +50,14 @@ export const SRC = {
     "SparkFun Load Cell Amplifier - HX711 product page: \"Operation Voltage: 2.7V--5V\", \"Operation Current: < 1.5mA\", wire colours \"Red (Excitation+ or VCC)\", \"Black (Excitation- or GND)\", \"White (Amplifier-, Signal- or Output-)\", \"Green (A+, S+ or O+)\", \"Analog and digital supply lines have been decoupled\" — https://www.sparkfun.com/products/13879 (accessed 2026-12-01)",
   m5AtomS3LitePage:
     "M5Stack AtomS3-Lite docs page: \"ESP32-S3FN8\", \"5V to 3.3V power circuit\", \"DC-DC SY8089\", \"Power Voltage 5V\", \"Output Voltage 3.3V\", \"IO Interface ×6 G5/G6/G7/G8/G38/G39\", HY2.0-4P \"GND 5V G2 G1\" — https://docs.m5stack.com/en/core/AtomS3%20Lite (accessed 2026-12-01)",
+  esp32s3Datasheet:
+    "ESP32-S3 Series Datasheet v2.2, Table 5-1 Absolute Maximum Ratings: \"Input power pins … Allowed input voltage … 3.6 V\", \"Cumulative IO output current … 1500 mA\"; Table 5-4 DC Characteristics (3.3 V, 25 °C): \"VIH High-level input voltage 0.75 × VDD … VDD + 0.3\", \"VOL … 0.1 × VDD\" (high-impedance load), \"IOH … 40 mA\" typ (VOH ≥ 2.64 V, PAD_DRIVER = 3), \"IOL … 28 mA\" typ (VOL = 0.495 V, PAD_DRIVER = 3) — https://documentation.espressif.com/esp32-s3_datasheet_en.pdf (accessed 2026-12-01)",
+  esp32Datasheet:
+    "ESP32 Series Datasheet v5.3, Table 5-1 Absolute Maximum Ratings: \"Allowed input voltage … 3.6 V\", \"Cumulative IO output current … 1200 mA\"; Table 5-3 DC Characteristics (3.3 V, 25 °C): \"VIH … VDD + 0.3\", \"IOL … 28 mA\" typ (VOL = 0.495 V, output drive strength set to the maximum), \"IOH … 40 mA\" typ — https://documentation.espressif.com/esp32_datasheet_en.pdf (accessed 2026-12-01)",
+  sy8089Datasheet:
+    "Silergy SY8089 application note: \"2A continuous, 3A peak load current capability\", \"2.7-5.5V input voltage range\" — https://m5stack.oss-cn-shenzhen.aliyuncs.com/resource/docs/datasheet/atombase/ATOMS3/sy8089.pdf (linked from the M5Stack AtomS3-Lite page; accessed 2026-12-01)",
+  m5AtomS3Schematic:
+    "M5Stack schematic Sch_M5_AtomS3_v1.0 (linked from the AtomS3-Lite page): contains the SY8089 and a VDD_3V3 rail, but also LCD_BL / DISP_RST nets, i.e. it is the AtomS3 (with display), not the Lite — https://m5stack-doc.oss-cn-shenzhen.aliyuncs.com/471/Sch_M5_AtomS3_v1.0.pdf (accessed 2026-12-01)",
   kicadHappy:
     "aklofas/kicad-happy (MIT) analyzer methodology §10.1–10.2: single-pin nets, multi-driver nets, I2C pull-up check, UART TX/RX pairing — skills/kicad/scripts/methodology_schematic.md (rule ideas only; no code copied)",
   ohmsLaw: "Ohm's law: I = (V_supply − V_forward) / R; P = I²·R",
